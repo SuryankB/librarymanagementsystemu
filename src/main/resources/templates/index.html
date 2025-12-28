@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Library Management System</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background-color: #f4f6f9;
+        }
+        .card {
+            border-radius: 12px;
+        }
+        .navbar .container-fluid {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+        .navbar-brand {
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-dark bg-primary mb-4">
+    <div class="container-fluid">
+        <span class="navbar-brand">Library Management System</span>
+    </div>
+</nav>
+
+<div class="container">
+
+    <!-- FORM CARD -->
+    <div class="row justify-content-center mb-4">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white">
+                    Issue / Update Book
+                </div>
+
+                <div class="card-body">
+                    <form th:action="@{/save}" th:object="${student}" method="post">
+
+                        <!-- Hidden ID for Update -->
+                        <input type="hidden" th:field="*{id}"/>
+
+                        <div class="mb-3">
+                            <label class="form-label">Student Name</label>
+                            <input type="text" class="form-control"
+                                   th:field="*{studentName}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Book Name</label>
+                            <input type="text" class="form-control"
+                                   th:field="*{bookName}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Issue Date</label>
+                            <input type="date" class="form-control"
+                                   th:field="*{issueDate}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Returned</label>
+                            <select class="form-select"
+                                    th:field="*{returned}" id="returnedSelect">
+                                <option value="false">No</option>
+                                <option value="true">Yes</option>
+                            </select>
+                        </div>
+
+                        <!-- RETURN DATE (Conditional) -->
+                        <div class="mb-3" id="returnDateDiv"
+                             th:style="${student.returned} ? '' : 'display:none'">
+                            <label class="form-label">Return Date</label>
+                            <input type="date" class="form-control"
+                                   th:field="*{returnDate}">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            Save Record
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABLE CARD -->
+    <div class="card shadow">
+        <div class="card-header bg-success text-white">
+            Issued Books
+        </div>
+
+        <div class="card-body">
+            <table class="table table-bordered table-hover text-center align-middle">
+                <thead class="table-primary">
+                <tr>
+                    <th>ID</th>
+                    <th>Student</th>
+                    <th>Book</th>
+                    <th>Issue Date</th>
+                    <th>Returned</th>
+                    <th>Return Date</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:each="s : ${students}">
+                    <td th:text="${s.id}"></td>
+                    <td th:text="${s.studentName}"></td>
+                    <td th:text="${s.bookName}"></td>
+                    <td th:text="${s.issueDate}"></td>
+
+                    <td>
+                        <span th:text="${s.returned ? 'Yes' : 'No'}"
+                              th:classappend="${s.returned ? 'text-success fw-bold' : 'text-danger fw-bold'}">
+                        </span>
+                    </td>
+
+                    <td th:text="${s.returnDate != null ? s.returnDate : '—'}"></td>
+
+                    <td>
+                        <a th:href="@{/edit/{id}(id=${s.id})}"
+                           class="btn btn-warning btn-sm mb-1">
+                            Edit
+                        </a>
+
+                        <a th:href="@{/delete/{id}(id=${s.id})}"
+                           class="btn btn-danger btn-sm"
+                           onclick="return confirm('Delete this record?')">
+                            Delete
+                        </a>
+                    </td>
+                </tr>
+
+                <tr th:if="${students.size() == 0}">
+                    <td colspan="7" class="text-muted">
+                        No records found
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- SCRIPT -->
+<script>
+    const returnedSelect = document.getElementById("returnedSelect");
+    const returnDateDiv = document.getElementById("returnDateDiv");
+
+    returnedSelect.addEventListener("change", function () {
+        if (this.value === "true") {
+            returnDateDiv.style.display = "block";
+        } else {
+            returnDateDiv.style.display = "none";
+            returnDateDiv.querySelector("input").value = "";
+        }
+    });
+</script>
+
+</body>
+</html>
