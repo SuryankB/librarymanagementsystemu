@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Library Management System</title>
+    <title>Notice Board</title>
 
-    <!-- Bootstrap -->
+    <!-- Bootstrap CDN -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
     <style>
@@ -14,24 +14,16 @@
         .card {
             border-radius: 12px;
         }
-        .navbar .container-fluid {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-        .navbar-brand {
-            font-weight: bold;
-        }
     </style>
 </head>
-
 <body>
 
 <!-- NAVBAR -->
 <nav class="navbar navbar-dark bg-primary mb-4">
-    <div class="container-fluid">
-        <span class="navbar-brand">Library Management System</span>
+    <div class="container-fluid justify-content-center">
+        <span class="navbar-brand fw-bold fs-4">
+            Notice Board Application
+        </span>
     </div>
 </nav>
 
@@ -42,54 +34,27 @@
         <div class="col-md-8">
             <div class="card shadow">
                 <div class="card-header bg-dark text-white">
-                    Issue / Update Book
+                    Add / Update Notice
                 </div>
-
                 <div class="card-body">
-                    <form th:action="@{/save}" th:object="${student}" method="post">
 
-                        <!-- Hidden ID for Update -->
-                        <input type="hidden" th:field="*{id}"/>
+                    <input type="hidden" id="noticeId">
 
-                        <div class="mb-3">
-                            <label class="form-label">Student Name</label>
-                            <input type="text" class="form-control"
-                                   th:field="*{studentName}" required>
-                        </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notice Title</label>
+                        <input type="text" id="title" class="form-control" placeholder="Enter title">
+                    </div>
 
-                        <div class="mb-3">
-                            <label class="form-label">Book Name</label>
-                            <input type="text" class="form-control"
-                                   th:field="*{bookName}" required>
-                        </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea id="description" class="form-control" rows="3"
+                                  placeholder="Enter description"></textarea>
+                    </div>
 
-                        <div class="mb-3">
-                            <label class="form-label">Issue Date</label>
-                            <input type="date" class="form-control"
-                                   th:field="*{issueDate}" required>
-                        </div>
+                    <button class="btn btn-primary w-100" onclick="saveNotice()">
+                        Save Notice
+                    </button>
 
-                        <div class="mb-3">
-                            <label class="form-label">Returned</label>
-                            <select class="form-select"
-                                    th:field="*{returned}" id="returnedSelect">
-                                <option value="false">No</option>
-                                <option value="true">Yes</option>
-                            </select>
-                        </div>
-
-                        <!-- RETURN DATE (Conditional) -->
-                        <div class="mb-3" id="returnDateDiv"
-                             th:style="${student.returned} ? '' : 'display:none'">
-                            <label class="form-label">Return Date</label>
-                            <input type="date" class="form-control"
-                                   th:field="*{returnDate}">
-                        </div>
-
-                        <button type="submit" class="btn btn-primary w-100">
-                            Save Record
-                        </button>
-                    </form>
                 </div>
             </div>
         </div>
@@ -98,7 +63,7 @@
     <!-- TABLE CARD -->
     <div class="card shadow">
         <div class="card-header bg-success text-white">
-            Issued Books
+            Notices
         </div>
 
         <div class="card-body">
@@ -106,69 +71,102 @@
                 <thead class="table-primary">
                 <tr>
                     <th>ID</th>
-                    <th>Student</th>
-                    <th>Book</th>
-                    <th>Issue Date</th>
-                    <th>Returned</th>
-                    <th>Return Date</th>
+                    <th>Title</th>
+                    <th>Description</th>
                     <th>Actions</th>
                 </tr>
                 </thead>
-
-                <tbody>
-                <tr th:each="s : ${students}">
-                    <td th:text="${s.id}"></td>
-                    <td th:text="${s.studentName}"></td>
-                    <td th:text="${s.bookName}"></td>
-                    <td th:text="${s.issueDate}"></td>
-
-                    <td>
-                        <span th:text="${s.returned ? 'Yes' : 'No'}"
-                              th:classappend="${s.returned ? 'text-success fw-bold' : 'text-danger fw-bold'}">
-                        </span>
-                    </td>
-
-                    <td th:text="${s.returnDate != null ? s.returnDate : '—'}"></td>
-
-                    <td>
-                        <a th:href="@{/edit/{id}(id=${s.id})}"
-                           class="btn btn-warning btn-sm mb-1">
-                            Edit
-                        </a>
-
-                        <a th:href="@{/delete/{id}(id=${s.id})}"
-                           class="btn btn-danger btn-sm"
-                           onclick="return confirm('Delete this record?')">
-                            Delete
-                        </a>
-                    </td>
-                </tr>
-
-                <tr th:if="${students.size() == 0}">
-                    <td colspan="7" class="text-muted">
-                        No records found
-                    </td>
-                </tr>
-                </tbody>
+                <tbody id="noticeTable"></tbody>
             </table>
         </div>
     </div>
 
 </div>
 
-<!-- SCRIPT -->
 <script>
-    const returnedSelect = document.getElementById("returnedSelect");
-    const returnDateDiv = document.getElementById("returnDateDiv");
+    const apiUrl = "http://localhost:8082/notices";
 
-    returnedSelect.addEventListener("change", function () {
-        if (this.value === "true") {
-            returnDateDiv.style.display = "block";
-        } else {
-            returnDateDiv.style.display = "none";
-            returnDateDiv.querySelector("input").value = "";
+    // Load notices on page load
+    window.onload = loadNotices;
+
+    function loadNotices() {
+        fetch(apiUrl)
+            .then(res => res.json())
+            .then(data => {
+                const table = document.getElementById("noticeTable");
+                table.innerHTML = "";
+
+                data.forEach(n => {
+                    table.innerHTML += `
+                        <tr>
+                            <td>${n.id}</td>
+                            <td>${n.title}</td>
+                            <td>${n.description}</td>
+                            <td>
+                                <button class="btn btn-warning btn-sm me-1"
+                                    onclick="editNotice(${n.id}, '${n.title}', '${n.description}')">
+                                    Edit
+                                </button>
+                                <button class="btn btn-danger btn-sm"
+                                    onclick="deleteNotice(${n.id})">
+                                    Delete
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            });
+    }
+
+    function saveNotice() {
+        const id = document.getElementById("noticeId").value;
+        const title = document.getElementById("title").value;
+        const description = document.getElementById("description").value;
+
+        if (!title || !description) {
+            alert("Please fill all fields");
+            return;
         }
-    });
+
+        const notice = { title, description };
+
+        if (id) {
+            // UPDATE
+            fetch(`${apiUrl}/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(notice)
+            }).then(clearForm);
+        } else {
+            // CREATE
+            fetch(apiUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(notice)
+            }).then(clearForm);
+        }
+    }
+
+    function editNotice(id, title, description) {
+        document.getElementById("noticeId").value = id;
+        document.getElementById("title").value = title;
+        document.getElementById("description").value = description;
+    }
+
+    function deleteNotice(id) {
+        if (confirm("Delete this notice?")) {
+            fetch(`${apiUrl}/${id}`, {
+                method: "DELETE"
+            }).then(loadNotices);
+        }
+    }
+
+    function clearForm() {
+        document.getElementById("noticeId").value = "";
+        document.getElementById("title").value = "";
+        document.getElementById("description").value = "";
+        loadNotices();
+    }
 </script>
 
 </body>
